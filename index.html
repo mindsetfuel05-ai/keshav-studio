@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Portfolio Builder</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<style>
+:root {
+    --primary: #6366f1;
+    --bg: #0b1220;
+    --card: #111827;
+    --text: #e5e7eb;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+header {
+    text-align: center;
+    padding: 50px 20px;
+    background: linear-gradient(135deg, #020617, #0f172a);
+}
+
+h1 { font-size: 2.5rem; color: var(--primary); }
+
+section {
+    max-width: 1000px;
+    margin: auto;
+    padding: 30px 20px;
+}
+
+h2 {
+    color: var(--primary);
+    margin-bottom: 10px;
+}
+
+.editable {
+    border-bottom: 1px dashed #555;
+    cursor: text;
+}
+
+.card {
+    background: var(--card);
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.drop-zone {
+    border: 2px dashed #444;
+    padding: 25px;
+    text-align: center;
+    border-radius: 10px;
+    transition: 0.3s;
+}
+
+.drop-zone.active {
+    border-color: var(--primary);
+    background: rgba(99,102,241,0.1);
+}
+
+button {
+    padding: 10px 15px;
+    margin: 5px;
+    border: none;
+    background: var(--primary);
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.controls {
+    text-align: center;
+}
+
+input[type="color"] {
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1 contenteditable="true" id="name">Your Name</h1>
+    <p contenteditable="true" id="tagline">Your tagline</p>
+</header>
+
+<section>
+    <h2>About</h2>
+    <p contenteditable="true" id="about">Write about yourself...</p>
+</section>
+
+<section>
+    <h2>Projects</h2>
+    <div id="projects"></div>
+    <div class="drop-zone" id="projectDrop">Drop project files here</div>
+</section>
+
+<section>
+    <h2>Media</h2>
+    <div id="media"></div>
+    <div class="drop-zone" id="mediaDrop">Drop media here</div>
+</section>
+
+<section>
+    <h2>Contact</h2>
+    <p contenteditable="true" id="contact">Email / Phone</p>
+</section>
+
+<section>
+    <h2>Customize</h2>
+    <input type="color" id="colorPicker">
+</section>
+
+<section class="controls">
+    <button onclick="saveData()">Save</button>
+    <button onclick="loadData()">Load</button>
+    <button onclick="exportHTML()">Export</button>
+</section>
+
+<script>
+// ANIMATIONS
+gsap.from("header", { y: -80, opacity: 0, duration: 1 });
+gsap.from("section", { opacity: 0, y: 40, stagger: 0.2, duration: 1 });
+
+// DRAG DROP FUNCTION
+function setupDrop(zone, container) {
+    zone.addEventListener("dragover", e => e.preventDefault());
+
+    zone.addEventListener("dragenter", () => zone.classList.add("active"));
+    zone.addEventListener("dragleave", () => zone.classList.remove("active"));
+
+    zone.addEventListener("drop", e => {
+        e.preventDefault();
+        zone.classList.remove("active");
+
+        const files = e.dataTransfer.files;
+
+        for (let file of files) {
+            let div = document.createElement("div");
+            div.className = "card";
+
+            if (file.type.includes("image")) {
+                let img = document.createElement("img");
+                img.src = URL.createObjectURL(file);
+                img.style.width = "100%";
+                div.appendChild(img);
+            } 
+            else if (file.type.includes("video")) {
+                let vid = document.createElement("video");
+                vid.src = URL.createObjectURL(file);
+                vid.controls = true;
+                vid.style.width = "100%";
+                div.appendChild(vid);
+            } 
+            else {
+                let link = document.createElement("a");
+                link.href = URL.createObjectURL(file);
+                link.innerText = file.name;
+                link.target = "_blank";
+                div.appendChild(link);
+            }
+
+            container.appendChild(div);
+
+            gsap.from(div, { opacity: 0, y: 20, duration: 0.5 });
+        }
+    });
+}
+
+setupDrop(projectDrop, projects);
+setupDrop(mediaDrop, media);
+
+// COLOR CHANGE
+colorPicker.addEventListener("input", e => {
+    document.documentElement.style.setProperty("--primary", e.target.value);
+});
+
+// SAVE SYSTEM
+function saveData() {
+    const data = {
+        name: name.innerText,
+        tagline: tagline.innerText,
+        about: about.innerText,
+        contact: contact.innerText,
+        color: getComputedStyle(document.documentElement).getPropertyValue('--primary')
+    };
+
+    localStorage.setItem("portfolioData", JSON.stringify(data));
+    alert("Saved");
+}
+
+function loadData() {
+    const data = JSON.parse(localStorage.getItem("portfolioData"));
+    if (!data) return;
+
+    name.innerText = data.name;
+    tagline.innerText = data.tagline;
+    about.innerText = data.about;
+    contact.innerText = data.contact;
+    document.documentElement.style.setProperty("--primary", data.color);
+}
+
+// EXPORT
+function exportHTML() {
+    let blob = new Blob([document.documentElement.outerHTML], { type: "text/html" });
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "portfolio.html";
+    a.click();
+}
+</script>
+
+</body>
+</html>
